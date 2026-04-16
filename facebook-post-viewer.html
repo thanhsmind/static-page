@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Facebook Post Viewer</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;--surface:#0f1724;--surface2:#162032;--border:#1c2b3f;
+  --border-h:#2d4361;--text:#e2e8f0;--text2:#94a3b8;--text3:#5e7389;
+  --accent:#3b82f6;--accent2:#60a5fa;--green:#22c55e;--card:#0f1724;
+  --card-h:#142236;--r:12px;
+}
+body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:1480px;margin:0 auto;padding:24px 20px 80px}
+
+.hdr{text-align:center;margin-bottom:28px;animation:fd .6s ease}
+.hdr h1{font-size:30px;font-weight:800;letter-spacing:-.5px;
+  background:linear-gradient(135deg,#60a5fa,#a78bfa,#f472b6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr p{color:var(--text3);font-size:14px;font-weight:300;margin-top:4px}
+
+.upload{border:2px dashed var(--border);border-radius:var(--r);padding:44px 32px;
+  text-align:center;cursor:pointer;transition:.3s;background:var(--surface);margin-bottom:24px}
+.upload:hover,.upload.drag{border-color:var(--accent);background:rgba(59,130,246,.04);
+  box-shadow:0 0 50px rgba(59,130,246,.07)}
+.upload .ico{font-size:48px;margin-bottom:10px}
+.upload .txt{font-size:15px;font-weight:500;color:var(--text2)}
+.upload .hint{font-size:12px;color:var(--text3);margin-top:4px}
+.upload .fname{margin-top:12px;padding:5px 16px;background:var(--accent);color:#fff;
+  border-radius:20px;font-size:13px;font-weight:500;display:inline-block}
+input[type=file]{display:none}
+
+.summary{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r);margin-bottom:18px;flex-wrap:wrap;animation:fd .5s}
+.sum-it{display:flex;flex-direction:column;align-items:center;min-width:75px}
+.sum-n{font-size:20px;font-weight:700;color:var(--accent2)}
+.sum-l{font-size:11px;color:var(--text3);margin-top:1px}
+.sum-d{width:1px;height:36px;background:var(--border)}
+.sum-types{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.chip{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;border:1px solid;white-space:nowrap}
+
+.toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;animation:fd .5s .1s both}
+.toolbar input[type=text]{flex:1;min-width:200px;padding:10px 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;
+  font-size:14px;outline:none;transition:.2s}
+.toolbar input[type=text]:focus{border-color:var(--accent)}
+.toolbar input::placeholder{color:var(--text3)}
+.toolbar select{padding:10px 14px;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;outline:none;cursor:pointer;min-width:140px}
+.toolbar select:focus{border-color:var(--accent)}
+
+.vm-group{display:flex;align-items:center;gap:4px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;padding:3px}
+.vm-label{font-size:12px;color:var(--text3);padding:0 8px;white-space:nowrap}
+.vm-btn{padding:6px 12px;background:transparent;border:none;border-radius:6px;color:var(--text3);
+  font-size:12px;font-family:inherit;font-weight:500;cursor:pointer;transition:.2s;white-space:nowrap}
+.vm-btn:hover{color:var(--text);background:var(--surface)}
+.vm-btn.on{color:#fff;background:var(--accent);box-shadow:0 2px 8px rgba(59,130,246,.3)}
+
+.notice{font-size:12px;color:var(--text3);background:rgba(59,130,246,.07);
+  border:1px solid rgba(59,130,246,.14);border-radius:8px;padding:10px 16px;margin-bottom:14px;line-height:1.5}
+.result{font-size:13px;color:var(--text3);margin-bottom:14px}
+.result strong{color:var(--accent2)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;transition:border-color .25s,background .25s,box-shadow .25s;
+  display:flex;flex-direction:column;animation:ci .45s ease both;
+  max-height:620px;overflow-y:auto;overflow-x:hidden}
+.card:hover{border-color:var(--border-h);background:var(--card-h);
+  box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.card::-webkit-scrollbar{width:6px}
+.card::-webkit-scrollbar-track{background:transparent}
+.card::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.card::-webkit-scrollbar-thumb:hover{background:var(--border-h)}
+.card{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+
+.c-mode{display:flex;gap:3px;margin-bottom:8px;justify-content:flex-end;
+  position:sticky;top:-16px;z-index:2;background:var(--card);padding:4px 0;margin-top:-4px}
+.card:hover .c-mode{background:var(--card-h)}
+.m-btn{width:30px;height:26px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border:1px solid var(--border);border-radius:5px;font-size:12px;
+  cursor:pointer;transition:.2s;color:var(--text3);padding:0}
+.m-btn:hover{border-color:var(--accent);background:var(--surface)}
+.m-btn.on{background:var(--accent);border-color:var(--accent);box-shadow:0 1px 4px rgba(59,130,246,.3)}
+.m-btn.rst{font-size:11px;opacity:.6}.m-btn.rst:hover{opacity:1}
+
+.c-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.badge{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px rgba(34,197,94,.5)}
+.badge span:last-child{font-size:12px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.5px}
+.tbadge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;border:1px solid}
+
+.meta{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.meta-r{display:flex;gap:6px;font-size:12px}
+.meta-l{color:var(--text3);white-space:nowrap}
+.meta-v{color:var(--text2);word-break:break-all}
+.mono{font-family:'Courier New',monospace;font-size:11px}
+
+.divider{height:1px;background:var(--border);margin:4px 0 10px}
+
+.pg{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pg-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.pg-n{font-size:14px;font-weight:600;color:var(--text)}
+.pg-s{font-size:11px;color:var(--text3)}
+
+.cnt{margin-bottom:10px;flex:1}
+.cnt p{font-size:13px;line-height:1.55;color:var(--text2);word-break:break-word}
+.exp{background:none;border:none;color:var(--accent2);font-size:12px;cursor:pointer;
+  padding:4px 0;font-family:inherit;font-weight:500}
+.exp:hover{text-decoration:underline}
+
+.stats{background:var(--surface2);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.st-row{display:flex;justify-content:space-around;margin-bottom:8px}
+.st{display:flex;flex-direction:column;align-items:center;gap:1px}
+.st-i{font-size:14px}.st-n{font-size:15px;font-weight:700;color:var(--text)}
+.st-l{font-size:10px;color:var(--text3)}
+.eng{display:flex;justify-content:center;gap:14px;padding-top:8px;border-top:1px solid var(--border)}
+.eng span{font-size:12px;color:var(--text2);font-weight:500}
+
+/* Compact stats for embed-only */
+.stats-compact{padding:8px 12px;background:var(--surface2);border-radius:8px;margin-bottom:10px}
+.sc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.sc-av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:11px;flex-shrink:0}
+.sc-name{font-weight:600;font-size:13px;color:var(--text)}
+.sc-date{font-size:11px;color:var(--text3);margin-left:auto}
+.sc-type{font-size:10px;padding:2px 8px;border-radius:12px;font-weight:500;border:1px solid}
+.sc-nums{display:flex;flex-wrap:wrap;gap:4px 12px}
+.sc-nums span{font-size:11px;color:var(--text2);white-space:nowrap}
+
+.vbtn{display:block;text-align:center;padding:9px;border:1px solid var(--border);
+  border-radius:8px;color:var(--text2);text-decoration:none;font-size:13px;
+  font-weight:500;transition:.2s;font-family:inherit}
+.vbtn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Embed via iframe */
+.embed-sec{margin-top:8px;border-top:1px solid var(--border);padding-top:12px;min-height:60px;position:relative}
+.embed-sec iframe{border:none;width:100%;height:680px;border-radius:8px;background:#fff;display:block}
+.embed-loading{display:flex;align-items:center;gap:10px;padding:30px 16px;
+  justify-content:center;color:var(--text3);font-size:13px;position:absolute;top:12px;left:0;right:0}
+.embed-loading .spin{width:22px;height:22px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+.embed-sec.loaded .embed-loading{display:none}
+.embed-err{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;
+  text-align:center;color:var(--text3);font-size:13px;background:var(--surface2);
+  border-radius:8px;border:1px dashed var(--border)}
+.embed-err .eico{font-size:28px}
+.embed-err a{color:var(--accent2);text-decoration:none;font-weight:500;font-size:12px}
+.embed-err a:hover{text-decoration:underline}
+
+/* ═══ Visibility via data-mode ═══ */
+.card[data-mode="card"] .card-info{display:block}
+.card[data-mode="card"] .embed-sec{display:none}
+.card[data-mode="card"] .stats-compact{display:none}
+
+.card[data-mode="embed"] .card-info{display:none}
+.card[data-mode="embed"] .embed-sec{display:block}
+.card[data-mode="embed"] .stats-compact{display:block}
+
+.card[data-mode="split"] .card-info{display:block}
+.card[data-mode="split"] .embed-sec{display:block}
+.card[data-mode="split"] .stats-compact{display:none}
+
+/* Lazy iframe: don't load src until visible */
+.embed-sec iframe[data-src]:not([src]){display:none}
+
+.lm-wrap{display:flex;justify-content:center;margin-top:32px}
+.lm-btn{padding:12px 40px;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;color:var(--accent2);font-family:inherit;font-size:14px;
+  font-weight:600;cursor:pointer;transition:.2s}
+.lm-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.empty{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty .ico{font-size:48px;margin-bottom:12px}
+.empty p{font-size:15px}
+
+@keyframes fd{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ci{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:768px){
+  .grid{grid-template-columns:1fr}
+  .summary{gap:10px;padding:12px 16px}.sum-d{display:none}
+  .sum-types{margin-left:0;width:100%}
+  .toolbar{flex-direction:column}select{width:100%}
+  .vm-group{width:100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <h1>📊 Facebook Post Viewer</h1>
+    <p>Upload file CSV → xem embed bài viết Facebook thực tế kèm thống kê</p>
+  </header>
+
+  <div class="upload" id="dropzone" onclick="document.getElementById('filein').click()">
+    <div class="ico">📁</div>
+    <div class="txt" id="uploadText">Kéo thả hoặc nhấn để chọn file CSV</div>
+    <div class="hint">Hỗ trợ file .csv xuất từ Facebook Insights / CrowdTangle / Meta Business Suite</div>
+    <div class="fname" id="fnameEl" style="display:none"></div>
+    <input type="file" id="filein" accept=".csv">
+  </div>
+
+  <div id="content" style="display:none">
+    <div class="summary" id="summaryBar"></div>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 Tìm kiếm theo tiêu đề hoặc tên trang...">
+      <select id="typeFilter"><option value="all">📂 Tất cả loại</option></select>
+      <select id="sortBy">
+        <option value="date-desc">📅 Mới nhất</option>
+        <option value="date-asc">📅 Cũ nhất</option>
+        <option value="views">👁️ Lượt xem cao nhất</option>
+        <option value="reactions">❤️ Cảm xúc cao nhất</option>
+        <option value="reach">📣 Tiếp cận cao nhất</option>
+      </select>
+      <div class="vm-group">
+        <span class="vm-label">Hiển thị:</span>
+        <button class="vm-btn on" data-mode="card" onclick="setGlobalMode('card')">📋 Thẻ</button>
+        <button class="vm-btn" data-mode="embed" onclick="setGlobalMode('embed')">🌐 Embed</button>
+        <button class="vm-btn" data-mode="split" onclick="setGlobalMode('split')">⬜ Cả hai</button>
+      </div>
+    </div>
+    <div class="notice" id="embedNotice" style="display:none">
+      💡 Embed dùng Facebook iframe plugin — bài viết cần <strong>Public</strong>. Thông số luôn hiện kèm.
+      Chuyển chế độ riêng mỗi thẻ — chỉ thẻ đó thay đổi, embed đã load giữ nguyên.
+    </div>
+    <div class="result" id="resultCount"></div>
+    <div class="grid" id="grid"></div>
+    <div class="lm-wrap" id="loadMoreWrap" style="display:none">
+      <button class="lm-btn" id="loadMoreBtn" onclick="loadMore()">Tải thêm</button>
+    </div>
+  </div>
+
+  <div class="empty" id="emptyState">
+    <div class="ico">⬆️</div>
+    <p>Upload file CSV để bắt đầu xem danh sách bài viết</p>
+  </div>
+</div>
+
+<script>
+const PER_PAGE=20;
+let allPosts=[],filtered=[],currentPage=1,globalMode='card';
+const localModes={};
+const loadedIframes={}; // track which iframes already have src set
+
+const TI={'Ảnh':'🖼️','Video':'🎬','Văn bản':'📝','Liên kết':'🔗','Reel':'🎞️','Album':'📸','Live Video':'📡'};
+const TC={'Ảnh':'#10b981','Video':'#f59e0b','Văn bản':'#6366f1','Liên kết':'#3b82f6','Reel':'#ec4899','Album':'#14b8a6','Live Video':'#ef4444'};
+function tI(t){return TI[t]||'📄'}
+function tC(t){return TC[t]||'#8b5cf6'}
+function fN(n){n=parseInt(n)||0;if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n+''}
+function eH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function eA(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// ═══ CSV ═══
+function parseCSV(text){
+  const lines=[];let cur='',inQ=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(c==='"'){if(inQ&&text[i+1]==='"'){cur+='"';i++}else inQ=!inQ}
+    else if((c===','||c==='\n'||c==='\r')&&!inQ){
+      if(c===','){if(!lines.length||lines[lines.length-1].d)lines.push({c:[cur],d:false});else lines[lines.length-1].c.push(cur);cur=''}
+      else{if(c==='\r'&&text[i+1]==='\n')i++;if(cur||(lines.length&&!lines[lines.length-1].d)){if(!lines.length||lines[lines.length-1].d)lines.push({c:[cur],d:true});else{lines[lines.length-1].c.push(cur);lines[lines.length-1].d=true}}cur=''}
+    }else cur+=c}
+  if(cur){if(!lines.length||lines[lines.length-1].d)lines.push({c:[cur],d:true});else{lines[lines.length-1].c.push(cur);lines[lines.length-1].d=true}}
+  const rows=lines.map(l=>l.c);if(rows.length<2)return[];
+  const h=rows[0];return rows.slice(1).map(r=>{const o={};h.forEach((k,i)=>o[k.trim()]=(r[i]||'').trim());return o})
+}
+
+// ═══ Upload ═══
+const dz=document.getElementById('dropzone'),fi=document.getElementById('filein');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.name.endsWith('.csv'))loadFile(f)});
+fi.addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
+
+function loadFile(file){
+  document.getElementById('uploadText').textContent='Nhấn để chọn file khác';
+  const el=document.getElementById('fnameEl');el.textContent='📎 '+file.name;el.style.display='inline-block';
+  const r=new FileReader();
+  r.onload=e=>{allPosts=parseCSV(e.target.result);currentPage=1;
+    for(let k in localModes)delete localModes[k];
+    for(let k in loadedIframes)delete loadedIframes[k];
+    buildTypes();applyFilters();
+    document.getElementById('content').style.display='block';
+    document.getElementById('emptyState').style.display='none'};
+  r.readAsText(file,'UTF-8');
+}
+function buildTypes(){
+  const s=document.getElementById('typeFilter');
+  s.innerHTML='<option value="all">📂 Tất cả loại</option>';
+  [...new Set(allPosts.map(p=>p['Loại bài viết']).filter(Boolean))].forEach(t=>{
+    const o=document.createElement('option');o.value=t;o.textContent=tI(t)+' '+t;s.appendChild(o)})
+}
+
+// ═══ Filters ═══
+document.getElementById('searchInput').addEventListener('input',()=>{currentPage=1;applyFilters()});
+document.getElementById('typeFilter').addEventListener('change',()=>{currentPage=1;applyFilters()});
+document.getElementById('sortBy').addEventListener('change',()=>{currentPage=1;applyFilters()});
+
+function applyFilters(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const tf=document.getElementById('typeFilter').value;
+  const sb=document.getElementById('sortBy').value;
+  let res=[...allPosts];
+  if(q)res=res.filter(p=>(p['Tiêu đề']||'').toLowerCase().includes(q)||(p['Tên Trang']||'').toLowerCase().includes(q));
+  if(tf!=='all')res=res.filter(p=>p['Loại bài viết']===tf);
+  res.sort((a,b)=>{switch(sb){
+    case'date-desc':return new Date(b['Thời gian đăng']||0)-new Date(a['Thời gian đăng']||0);
+    case'date-asc':return new Date(a['Thời gian đăng']||0)-new Date(b['Thời gian đăng']||0);
+    case'views':return(parseInt(b['Lượt xem'])||0)-(parseInt(a['Lượt xem'])||0);
+    case'reactions':return(parseInt(b['Cảm xúc'])||0)-(parseInt(a['Cảm xúc'])||0);
+    case'reach':return(parseInt(b['Số người tiếp cận'])||0)-(parseInt(a['Số người tiếp cận'])||0)}return 0});
+  filtered=res;
+  for(let k in localModes)delete localModes[k];
+  for(let k in loadedIframes)delete loadedIframes[k];
+  renderSummary();fullRender();
+}
+
+function renderSummary(){
+  const tv=filtered.reduce((s,p)=>s+(parseInt(p['Lượt xem'])||0),0);
+  const tr=filtered.reduce((s,p)=>s+(parseInt(p['Số người tiếp cận'])||0),0);
+  const te=filtered.reduce((s,p)=>s+(parseInt(p['Cảm xúc'])||0),0);
+  const types={};filtered.forEach(p=>{const t=p['Loại bài viết']||'Khác';types[t]=(types[t]||0)+1});
+  const chips=Object.entries(types).sort((a,b)=>b[1]-a[1]).slice(0,5)
+    .map(([t,c])=>{const cl=tC(t);return`<span class="chip" style="background:${cl}18;color:${cl};border-color:${cl}40">${tI(t)} ${t} (${c})</span>`}).join('');
+  document.getElementById('summaryBar').innerHTML=
+    `<div class="sum-it"><span class="sum-n">${filtered.length.toLocaleString()}</span><span class="sum-l">Bài viết</span></div><div class="sum-d"></div>
+     <div class="sum-it"><span class="sum-n">${fN(tv)}</span><span class="sum-l">Tổng lượt xem</span></div><div class="sum-d"></div>
+     <div class="sum-it"><span class="sum-n">${fN(tr)}</span><span class="sum-l">Tổng tiếp cận</span></div><div class="sum-d"></div>
+     <div class="sum-it"><span class="sum-n">${fN(te)}</span><span class="sum-l">Tổng cảm xúc</span></div><div class="sum-d"></div>
+     <div class="sum-types">${chips}</div>`;
+}
+
+// ═══ Global mode — pure CSS toggle, zero DOM rebuild ═══
+function setGlobalMode(m){
+  globalMode=m;
+  document.querySelectorAll('.vm-btn').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  document.getElementById('embedNotice').style.display=(m==='embed'||m==='split')?'block':'none';
+  document.querySelectorAll('.card').forEach(el=>{
+    const idx=parseInt(el.dataset.idx);
+    if(!(idx in localModes)){
+      el.dataset.mode=m;
+      updBtns(el,m);
+      if(m==='embed'||m==='split')activateIframe(el);
+    }
+  });
+}
+
+// ═══ Per-card mode — only THIS card changes ═══
+function setCardMode(idx,m){
+  const el=document.getElementById('c'+idx);if(!el)return;
+  if(localModes[idx]===m){
+    delete localModes[idx];el.dataset.mode=globalMode;updBtns(el,globalMode);
+    el.querySelector('.rst').style.display='none';
+    if(globalMode==='embed'||globalMode==='split')activateIframe(el);
+  }else{
+    localModes[idx]=m;el.dataset.mode=m;updBtns(el,m);
+    el.querySelector('.rst').style.display='';
+    if(m==='embed'||m==='split')activateIframe(el);
+  }
+}
+function resetCardMode(idx){
+  delete localModes[idx];const el=document.getElementById('c'+idx);if(!el)return;
+  el.dataset.mode=globalMode;updBtns(el,globalMode);el.querySelector('.rst').style.display='none';
+  if(globalMode==='embed'||globalMode==='split')activateIframe(el);
+}
+function updBtns(el,m){el.querySelectorAll('.m-btn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+
+// ═══ Lazy iframe activation — set src only once, never remove ═══
+function activateIframe(cardEl){
+  const uid=cardEl.id;
+  if(loadedIframes[uid])return; // already activated
+  const iframe=cardEl.querySelector('iframe[data-src]');
+  if(!iframe)return;
+  loadedIframes[uid]=true;
+  iframe.src=iframe.dataset.src; // triggers load
+  iframe.style.display='block';
+  iframe.addEventListener('load',()=>{
+    iframe.closest('.embed-sec').classList.add('loaded');
+  },{once:true});
+}
+
+// ═══ Full render — only on filter/sort/new file ═══
+function fullRender(){
+  const vis=filtered.slice(0,currentPage*PER_PAGE);
+  const grid=document.getElementById('grid');
+  document.getElementById('resultCount').innerHTML=`Hiển thị <strong>${vis.length}</strong> / <strong>${filtered.length}</strong> bài viết`;
+  grid.innerHTML=vis.map((p,i)=>buildCard(p,i)).join('');
+  updateLoadMore(vis.length);
+  // Activate iframes for cards already in embed/split mode
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.card').forEach(el=>{
+      if(el.dataset.mode==='embed'||el.dataset.mode==='split')activateIframe(el);
+    });
+  });
+}
+
+// ═══ Load more — APPEND only, existing cards untouched ═══
+function loadMore(){
+  const prev=currentPage*PER_PAGE;currentPage++;
+  const vis=filtered.slice(0,currentPage*PER_PAGE);
+  const grid=document.getElementById('grid');
+  const frag=document.createDocumentFragment(),tmp=document.createElement('div');
+  for(let i=prev;i<vis.length;i++){tmp.innerHTML=buildCard(filtered[i],i);frag.appendChild(tmp.firstElementChild)}
+  grid.appendChild(frag);
+  document.getElementById('resultCount').innerHTML=`Hiển thị <strong>${vis.length}</strong> / <strong>${filtered.length}</strong> bài viết`;
+  updateLoadMore(vis.length);
+  requestAnimationFrame(()=>{
+    for(let i=prev;i<vis.length;i++){
+      const el=document.getElementById('c'+i);
+      if(el&&(el.dataset.mode==='embed'||el.dataset.mode==='split'))activateIframe(el);
+    }
+  });
+}
+
+function updateLoadMore(visLen){
+  const lm=document.getElementById('loadMoreWrap');
+  if(visLen<filtered.length){lm.style.display='flex';
+    document.getElementById('loadMoreBtn').textContent=`Tải thêm ${Math.min(PER_PAGE,filtered.length-visLen)} bài viết`}
+  else lm.style.display='none';
+}
+
+// ═══ Build card — both sections always present ═══
+function buildCard(p,idx){
+  const title=p['Tiêu đề']||'', pageName=p['Tên Trang']||p['Scrape.Tên trang']||'Unknown';
+  const postType=p['Loại bài viết']||'N/A', postDate=p['Thời gian đăng']||'';
+  const permalink=p['Liên kết vĩnh viễn']||'';
+  const reactions=parseInt(p['Cảm xúc'])||0, comments=parseInt(p['Bình luận'])||0;
+  const shares=parseInt(p['Lượt chia sẻ'])||0, saved=parseInt(p['Saved'])||0;
+  const views=parseInt(p['Lượt xem'])||0, reach=parseInt(p['Số người tiếp cận'])||0;
+  const clicks=parseInt(p['Tổng lượt click'])||0, postId=p['ID bài viết']||'';
+  const sp=p['Trạng thái nội dung được tài trợ']||'', isSp=sp&&sp!=='N/A'&&sp!=='';
+  const col=tC(postType), mode=localModes[idx]||globalMode;
+  const trunc=title.length>200, disp=trunc?title.slice(0,200)+'…':title;
+  const dHtml=eH(disp).replace(/\n/g,'<br>');
+  const delay=Math.min((idx%PER_PAGE)*40,600);
+  const hasL=idx in localModes;
+  const hasFB=permalink&&permalink.includes('facebook.com');
+  const embedUrl=hasFB?'https://www.facebook.com/plugins/post.php?href='+encodeURIComponent(permalink)+'&show_text=true&width=500':'';
+
+  return`<div class="card" id="c${idx}" data-idx="${idx}" data-mode="${mode}" style="animation-delay:${delay}ms">
+
+  <div class="c-mode">
+    <button class="m-btn${mode==='card'?' on':''}" data-m="card" onclick="setCardMode(${idx},'card')" title="Thẻ">📋</button>
+    <button class="m-btn${mode==='embed'?' on':''}" data-m="embed" onclick="setCardMode(${idx},'embed')" title="Embed">🌐</button>
+    <button class="m-btn${mode==='split'?' on':''}" data-m="split" onclick="setCardMode(${idx},'split')" title="Cả hai">⬜</button>
+    <button class="m-btn rst" onclick="resetCardMode(${idx})" title="Theo chung" style="display:${hasL?'flex':'none'}">↩</button>
+  </div>
+
+  <div class="stats-compact">
+    <div class="sc-top">
+      <div class="sc-av" style="background:${col}20;color:${col}">${pageName.charAt(0).toUpperCase()}</div>
+      <span class="sc-name">${eH(pageName)}</span>
+      <span class="sc-type" style="background:${col}18;color:${col};border-color:${col}40">${tI(postType)} ${postType}</span>
+      <span class="sc-date">📅 ${eH(postDate)}</span>
+    </div>
+    <div class="sc-nums">
+      <span>👁️ ${fN(views)} xem</span>
+      <span>📣 ${fN(reach)} tiếp cận</span>
+      <span>❤️ ${fN(reactions)}</span>
+      <span>💬 ${fN(comments)}</span>
+      <span>🔄 ${fN(shares)}</span>
+      <span>🔖 ${fN(saved)}</span>
+      <span>👆 ${fN(clicks)} click</span>
+    </div>
+  </div>
+
+  <div class="card-info">
+    <div class="c-hdr">
+      <div class="badge"><span class="dot"></span><span>Bài viết</span></div>
+      <span class="tbadge" style="background:${col}18;color:${col};border-color:${col}40">${tI(postType)} ${postType}</span>
+    </div>
+    <div class="meta">
+      ${postId?`<div class="meta-r"><span class="meta-l">ID:</span><span class="meta-v mono">${eH(postId)}</span></div>`:''}
+      ${postDate?`<div class="meta-r"><span class="meta-l">Đăng ngày:</span><span class="meta-v">${eH(postDate)}</span></div>`:''}
+    </div>
+    <div class="divider"></div>
+    <div class="pg">
+      <div class="pg-av" style="background:${col}20;color:${col}">${pageName.charAt(0).toUpperCase()}</div>
+      <div><span class="pg-n">${eH(pageName)}</span>${isSp?'<br><span class="pg-s">Được tài trợ</span>':''}</div>
+    </div>
+    ${title?`<div class="cnt"><p>${dHtml}</p>${trunc?`<button class="exp" onclick="toggleExp(this,${idx})">Xem thêm ▼</button>`:''}</div>`:''}
+    <div class="stats">
+      <div class="st-row">
+        <div class="st"><span class="st-i">👁️</span><span class="st-n">${fN(views)}</span><span class="st-l">Lượt xem</span></div>
+        <div class="st"><span class="st-i">📣</span><span class="st-n">${fN(reach)}</span><span class="st-l">Tiếp cận</span></div>
+        <div class="st"><span class="st-i">👆</span><span class="st-n">${fN(clicks)}</span><span class="st-l">Clicks</span></div>
+      </div>
+      <div class="eng">
+        <span>❤️ ${fN(reactions)}</span><span>💬 ${fN(comments)}</span>
+        <span>🔄 ${fN(shares)}</span><span>🔖 ${fN(saved)}</span>
+      </div>
+    </div>
+    ${permalink?`<a href="${eA(permalink)}" target="_blank" rel="noopener noreferrer" class="vbtn">Xem bài viết gốc ↗</a>`:''}
+  </div>
+
+  <div class="embed-sec">${hasFB
+    ?`<div class="embed-loading"><div class="spin"></div><span>Đang tải bài viết…</span></div>
+       <iframe data-src="${eA(embedUrl)}" scrolling="no" frameborder="0" allowfullscreen="true"
+         allow="autoplay;clipboard-write;encrypted-media;picture-in-picture;web-share"
+         style="display:none"></iframe>`
+    :`<div class="embed-err"><span class="eico">🔗</span><span>Không có link Facebook hợp lệ</span>
+       ${permalink?`<a href="${eA(permalink)}" target="_blank">Mở link gốc ↗</a>`:''}</div>`
+  }</div>
+
+</div>`}
+
+function toggleExp(btn,idx){
+  const ft=filtered[idx]['Tiêu đề']||'',p=btn.parentElement.querySelector('p');
+  if(btn.textContent.includes('Xem thêm')){p.innerHTML=eH(ft).replace(/\n/g,'<br>');btn.textContent='Thu gọn ▲'}
+  else{p.innerHTML=eH(ft.slice(0,200)+'…').replace(/\n/g,'<br>');btn.textContent='Xem thêm ▼'}}
+</script>
+</body>
+</html>
