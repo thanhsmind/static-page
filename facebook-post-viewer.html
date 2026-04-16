@@ -123,6 +123,21 @@ input[type=file]{display:none}
 .eng{display:flex;justify-content:center;gap:14px;padding-top:8px;border-top:1px solid var(--border)}
 .eng span{font-size:12px;color:var(--text2);font-weight:500}
 
+/* Organic/Ads breakdown in full card */
+.st-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  padding:8px 0;margin-bottom:8px;border-top:1px dashed var(--border);border-bottom:1px dashed var(--border)}
+.bd-col{display:flex;flex-direction:column;gap:3px}
+.bd-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-bottom:2px;text-align:center}
+.bd-row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.02)}
+.bd-tag{color:var(--text3);font-weight:500}
+.bd-tag.org{color:#22c55e}
+.bd-tag.ads{color:#f59e0b}
+.bd-v{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Compact stats sub-values (organic/ads inline) */
+.sc-main{display:inline-flex;align-items:baseline;gap:4px}
+.sc-sub{font-style:normal;font-size:10px;color:var(--text3);font-weight:400}
+
 /* Compact stats for embed-only */
 .stats-compact{padding:8px 12px;background:var(--surface2);border-radius:8px;margin-bottom:10px}
 .sc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
@@ -433,6 +448,10 @@ function buildCard(p,idx){
   const reactions=parseInt(p['Cảm xúc'])||0, comments=parseInt(p['Bình luận'])||0;
   const shares=parseInt(p['Lượt chia sẻ'])||0, saved=parseInt(p['Saved'])||0;
   const views=parseInt(p['Lượt xem'])||0, reach=parseInt(p['Số người tiếp cận'])||0;
+  const viewsOrg=parseInt(p['Lượt xem từ Bài viết tự nhiên'])||0;
+  const viewsAds=parseInt(p['Lượt xem từ Bài viết đã quảng cáo'])||0;
+  const reachOrg=parseInt(p['Số người tiếp cận từ Bài viết tự nhiên'])||0;
+  const reachAds=parseInt(p['Số người tiếp cận từ Bài viết đã quảng cáo'])||0;
   const clicks=parseInt(p['Tổng lượt click'])||0, postId=p['ID bài viết']||'';
   const sp=p['Trạng thái nội dung được tài trợ']||'', isSp=sp&&sp!=='N/A'&&sp!=='';
   const col=tC(postType), mode=localModes[idx]||globalMode;
@@ -460,8 +479,8 @@ function buildCard(p,idx){
       <span class="sc-date">📅 ${eH(postDate)}</span>
     </div>
     <div class="sc-nums">
-      <span>👁️ ${fN(views)} xem</span>
-      <span>📣 ${fN(reach)} tiếp cận</span>
+      <span class="sc-main">👁️ ${fN(views)} xem <em class="sc-sub">(🌱${fN(viewsOrg)} · 📢${fN(viewsAds)})</em></span>
+      <span class="sc-main">📣 ${fN(reach)} tiếp cận <em class="sc-sub">(🌱${fN(reachOrg)} · 📢${fN(reachAds)})</em></span>
       <span>❤️ ${fN(reactions)}</span>
       <span>💬 ${fN(comments)}</span>
       <span>🔄 ${fN(shares)}</span>
@@ -490,6 +509,18 @@ function buildCard(p,idx){
         <div class="st"><span class="st-i">👁️</span><span class="st-n">${fN(views)}</span><span class="st-l">Lượt xem</span></div>
         <div class="st"><span class="st-i">📣</span><span class="st-n">${fN(reach)}</span><span class="st-l">Tiếp cận</span></div>
         <div class="st"><span class="st-i">👆</span><span class="st-n">${fN(clicks)}</span><span class="st-l">Clicks</span></div>
+      </div>
+      <div class="st-breakdown">
+        <div class="bd-col">
+          <div class="bd-lbl">👁️ Lượt xem</div>
+          <div class="bd-row"><span class="bd-tag org">🌱 Organic</span><span class="bd-v">${fN(viewsOrg)}</span></div>
+          <div class="bd-row"><span class="bd-tag ads">📢 Ads</span><span class="bd-v">${fN(viewsAds)}</span></div>
+        </div>
+        <div class="bd-col">
+          <div class="bd-lbl">📣 Tiếp cận</div>
+          <div class="bd-row"><span class="bd-tag org">🌱 Organic</span><span class="bd-v">${fN(reachOrg)}</span></div>
+          <div class="bd-row"><span class="bd-tag ads">📢 Ads</span><span class="bd-v">${fN(reachAds)}</span></div>
+        </div>
       </div>
       <div class="eng">
         <span>❤️ ${fN(reactions)}</span><span>💬 ${fN(comments)}</span>
