@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkedIn Sales Dashboard — Anphabe</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="auth.js"></script>
+<!--
+  🧪 DEMO MODE — Mockup data embed sẵn từ sheet "LinkedIn Summary" (3 screenshot).
+  File này KHÔNG cần Supabase / login để chạy. Double-click mở trực tiếp là xem được.
+  Sau khi approve design, sẽ wire tới Supabase + Microsoft login (code đã sẵn, chỉ uncomment).
+-->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root,:root[data-theme="dark"]{
+  --bg:#080c14;--surface:#0f1724;--surface2:#162032;--border:#1c2b3f;
+  --border-h:#2d4361;--text:#e2e8f0;--text2:#94a3b8;--text3:#5e7389;
+  --accent:#3b82f6;--accent2:#60a5fa;
+  --green:#22c55e;--yellow:#f59e0b;--red:#ef4444;
+  --linkedin:#0a66c2;--card:#0f1724;--card-h:#142236;
+  --shadow:rgba(0,0,0,.3);--shadow-lg:rgba(0,0,0,.4);
+  --hm-good-hi:rgba(34,197,94,.30);--hm-good-lo:rgba(34,197,94,.18);
+  --hm-warn:rgba(245,158,11,.20);--hm-bad:rgba(239,68,68,.15);--hm-empty:rgba(255,255,255,.02);
+  --hm-good-tx:#86efac;--hm-warn-tx:#fcd34d;--hm-bad-tx:#fca5a5;
+  --r:12px;
+}
+:root[data-theme="light"]{
+  --bg:#f1f5f9;--surface:#ffffff;--surface2:#f8fafc;--border:#e2e8f0;
+  --border-h:#cbd5e1;--text:#0f172a;--text2:#334155;--text3:#64748b;
+  --accent:#2563eb;--accent2:#1d4ed8;
+  --green:#16a34a;--yellow:#d97706;--red:#dc2626;
+  --linkedin:#0a66c2;--card:#ffffff;--card-h:#f8fafc;
+  --shadow:rgba(15,23,42,.06);--shadow-lg:rgba(15,23,42,.12);
+  --hm-good-hi:rgba(22,163,74,.28);--hm-good-lo:rgba(22,163,74,.16);
+  --hm-warn:rgba(217,119,6,.20);--hm-bad:rgba(220,38,38,.14);--hm-empty:rgba(15,23,42,.03);
+  --hm-good-tx:#15803d;--hm-warn-tx:#b45309;--hm-bad-tx:#b91c1c;
+}
+html{transition:background-color .3s ease}
+body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background-color .3s ease,color .3s ease}
+.hero,.kpi,.leader,.hm,.dc,.ins,.login-card,.user,.btn,.year-sel{transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+.app{max-width:1480px;margin:0 auto;padding:24px 20px 80px}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:20px;flex-wrap:wrap;animation:fd .5s}
+.hdr-l h1{font-size:26px;font-weight:800;letter-spacing:-.5px;
+  background:linear-gradient(135deg,#60a5fa,#0a66c2);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-l p{color:var(--text3);font-size:13px;margin-top:3px;font-weight:300}
+.demo-badge{display:inline-block;vertical-align:middle;font-size:10px;font-weight:800;
+  padding:3px 9px;border-radius:11px;background:rgba(245,158,11,.18);color:var(--yellow);
+  border:1px solid rgba(245,158,11,.35);letter-spacing:1.2px;margin-left:8px;
+  -webkit-text-fill-color:var(--yellow);animation:pulse 2s ease-in-out infinite}
+.theme-btn{display:flex;align-items:center;gap:6px;min-width:72px;justify-content:center}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.65}}
+.hdr-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.year-sel{padding:8px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:inherit;font-size:13px;outline:none;cursor:pointer;font-weight:500}
+.year-sel:focus{border-color:var(--accent)}
+.btn{padding:8px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  color:var(--text2);font-family:inherit;font-size:13px;cursor:pointer;transition:.2s;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--surface2);border-color:var(--border-h);color:var(--text)}
+.user{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;background:var(--surface);border:1px solid var(--border);border-radius:24px;font-size:12px;color:var(--text2)}
+.user .av{width:26px;height:26px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff}
+
+/* Login */
+.login{display:flex;align-items:center;justify-content:center;min-height:80vh;animation:fd .5s}
+.login-card{max-width:420px;width:100%;padding:44px 36px;background:var(--surface);border:1px solid var(--border);border-radius:16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.login-ico{font-size:52px;margin-bottom:16px}
+.login-card h2{font-size:22px;margin-bottom:8px;font-weight:700;
+  background:linear-gradient(135deg,#60a5fa,#0a66c2);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.login-card p{color:var(--text3);font-size:13px;margin-bottom:28px;line-height:1.5}
+.ms-btn{width:100%;padding:14px;background:#fff;color:#1e293b;border:none;border-radius:8px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;transition:.2s}
+.ms-btn:hover{background:#f8fafc;transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.ms-logo{width:18px;height:18px;display:inline-grid;grid-template:repeat(2,1fr)/repeat(2,1fr);gap:2px;flex-shrink:0}
+.ms-logo span:nth-child(1){background:#f25022}
+.ms-logo span:nth-child(2){background:#7fba00}
+.ms-logo span:nth-child(3){background:#00a4ef}
+.ms-logo span:nth-child(4){background:#ffb900}
+.login-foot{margin-top:20px;font-size:11px;color:var(--text3)}
+
+/* Hero */
+.hero{background:linear-gradient(135deg,var(--surface) 0%,var(--surface2) 100%);
+  border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px;position:relative;overflow:hidden;animation:fd .5s}
+.hero::before{content:'';position:absolute;top:-60%;right:-15%;width:520px;height:520px;
+  background:radial-gradient(circle,rgba(10,102,194,.14) 0%,transparent 70%);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:2fr 1fr;gap:28px;position:relative;z-index:1}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
+.hero-lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1.8px;margin-bottom:10px;font-weight:600}
+.hero-main{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.hero-num{font-size:52px;font-weight:800;letter-spacing:-2px;color:var(--text);font-variant-numeric:tabular-nums;line-height:1}
+.hero-of{font-size:18px;color:var(--text3);font-weight:500}
+.hero-of b{color:var(--text2);font-weight:700}
+.hero-pct{font-size:22px;font-weight:800;padding:4px 14px;border-radius:8px;font-variant-numeric:tabular-nums}
+.hero-pct.g{color:var(--green);background:rgba(34,197,94,.14)}
+.hero-pct.y{color:var(--yellow);background:rgba(245,158,11,.14)}
+.hero-pct.r{color:var(--red);background:rgba(239,68,68,.14)}
+
+.progress{height:14px;background:var(--border);border-radius:7px;overflow:visible;margin:22px 0 10px;position:relative}
+.progress-bar{height:100%;background:linear-gradient(90deg,#0a66c2,#3b82f6);border-radius:7px;transition:width 1.2s cubic-bezier(.4,0,.2,1);position:relative;box-shadow:0 0 20px rgba(59,130,246,.3)}
+.progress-pace{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text2);opacity:.7}
+.progress-pace::after{content:attr(data-label);position:absolute;top:-22px;left:50%;transform:translateX(-50%);
+  font-size:10px;color:var(--text3);white-space:nowrap;background:var(--surface2);padding:2px 8px;border-radius:4px;border:1px solid var(--border);font-weight:500}
+.pace-note{font-size:12.5px;color:var(--text3);margin-top:8px;line-height:1.5}
+
+.hero-side{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.hero-stat{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:14px 16px;backdrop-filter:blur(6px)}
+.hero-stat-l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.9px;margin-bottom:4px;font-weight:600}
+.hero-stat-v{font-size:22px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.hero-stat-s{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* KPI grid */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:28px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;transition:.2s;animation:fd .5s both}
+.kpi:hover{border-color:var(--border-h);background:var(--card-h);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.kpi-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.kpi-name{font-size:13px;font-weight:600;color:var(--text2)}
+.kpi-tag{font-size:10px;padding:3px 9px;border-radius:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.tag-lts{background:rgba(10,102,194,.18);color:#60a5fa}
+.tag-ll{background:rgba(139,92,246,.18);color:#a78bfa}
+.kpi-body{display:flex;align-items:center;gap:14px}
+.donut{width:72px;height:72px;flex-shrink:0;position:relative}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut-track{stroke:var(--border)}
+.donut-val{transition:stroke-dashoffset 1.2s ease}
+.donut-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi-nums{flex:1;min-width:0}
+.kpi-ytd{font-size:19px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi-target{font-size:11px;color:var(--text3);margin-top:3px}
+.kpi-gap{font-size:11px;margin-top:4px;font-weight:600}
+
+/* Section */
+.sec{margin-bottom:28px;animation:fd .5s both}
+.sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:0 2px}
+.sec-hdr h2{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.sec-hdr .ico{font-size:18px}
+.sec-hdr .cnt{font-size:12px;color:var(--text3);margin-left:auto;font-weight:500}
+
+/* Leaderboard */
+.leader{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.leader-row{display:grid;grid-template-columns:44px 1.3fr 110px 1fr 70px 60px;gap:14px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);transition:.2s}
+.leader-row:last-child{border-bottom:none}
+.leader-row:hover{background:var(--card-h)}
+.leader-row.hdr{background:var(--surface2);font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:700;padding:10px 18px}
+.leader-row.hdr:hover{background:var(--surface2)}
+.lr-rank{font-weight:800;font-size:20px;color:var(--text3);text-align:center}
+.lr-rank.top1{color:#fbbf24;font-size:22px;filter:drop-shadow(0 0 6px rgba(251,191,36,.4))}
+.lr-rank.top2{color:#d1d5db;font-size:22px}
+.lr-rank.top3{color:#fb923c;font-size:22px}
+.lr-name{display:flex;align-items:center;gap:10px;font-weight:600;min-width:0}
+.lr-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.lr-ytd{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+.lr-bar-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.lr-bar{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden;min-width:40px}
+.lr-bar-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.lr-pct{font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.lr-deals{font-size:14px;color:var(--text2);text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+
+/* Heatmap */
+.hm{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;overflow:visible;position:relative}
+.hm-scroll{overflow-x:auto}
+.hm-pop{position:absolute;background:var(--surface);border:1px solid var(--border-h);
+  border-radius:10px;padding:12px 14px;min-width:240px;box-shadow:0 10px 40px var(--shadow-lg);
+  z-index:20;opacity:0;pointer-events:none;transform:translate(-50%,6px);
+  transition:opacity .18s ease,transform .18s ease;font-size:12.5px}
+.hm-pop.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.hm-pop.pinned{border-color:var(--accent);box-shadow:0 10px 40px var(--shadow-lg),0 0 0 3px rgba(59,130,246,.15)}
+.hm-pop::before{content:'';position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(45deg);
+  width:12px;height:12px;background:var(--surface);border-left:1px solid var(--border-h);border-top:1px solid var(--border-h)}
+.hm-pop.flip-up::before{top:auto;bottom:-7px;border-left:none;border-top:none;
+  border-right:1px solid var(--border-h);border-bottom:1px solid var(--border-h)}
+.hm-pop-ttl{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px;color:var(--text);
+  padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--border)}
+.hm-pop-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+.hm-pop-tn{flex:1;min-width:0}
+.hm-pop-sn{font-size:13px;font-weight:700;color:var(--text);line-height:1.2}
+.hm-pop-pn{font-size:11px;color:var(--text3);font-weight:500;margin-top:1px}
+.hm-pop-pct-big{padding:3px 10px;border-radius:7px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.hm-pop-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;color:var(--text2);font-size:12px}
+.hm-pop-row b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.hm-pop-row.gap{border-top:1px dashed var(--border);margin-top:4px;padding-top:7px}
+.hm-pop-bar{height:6px;background:var(--border);border-radius:3px;margin:8px 0 4px;overflow:hidden}
+.hm-pop-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.hm-pop-close{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--text3);
+  cursor:pointer;font-size:18px;padding:2px 7px;border-radius:5px;display:none;line-height:1;font-family:inherit}
+.hm-pop-close:hover{background:var(--surface2);color:var(--text)}
+.hm-pop.pinned .hm-pop-close{display:block}
+.hm-pop-hint{text-align:center;font-size:10.5px;color:var(--text3);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-weight:500;letter-spacing:.3px}
+.hm-grid{display:grid;grid-template-columns:120px repeat(4,1fr) 110px;gap:4px;min-width:720px}
+.hm-cell{padding:11px 8px;border-radius:6px;text-align:center;font-weight:600;position:relative}
+.hm-hdr{background:transparent;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;font-size:10.5px;padding:4px 6px 8px;font-weight:700}
+.hm-label{background:var(--surface2);color:var(--text);text-align:left;padding:11px 14px;font-size:13px;font-weight:600}
+.hm-val{cursor:default;transition:.2s;border:1px solid transparent}
+.hm-val:hover{transform:scale(1.04);z-index:1;box-shadow:0 4px 16px rgba(0,0,0,.4);border-color:rgba(255,255,255,.1)}
+.hm-pct{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.hm-sub{font-size:10.5px;opacity:.75;margin-top:2px;font-weight:500}
+.hm-total{background:rgba(10,102,194,.08)!important;border-color:rgba(10,102,194,.3)!important}
+
+/* Deal counts */
+.dc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.dc-row{display:grid;grid-template-columns:90px 1fr 60px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}
+.dc-row:last-child{border-bottom:none}
+.dc-name{font-size:13px;font-weight:600}
+.dc-bars-wrap{min-width:0}
+.dc-bars{display:flex;gap:2px;height:26px;border-radius:4px;overflow:hidden;background:var(--border)}
+.dc-seg{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;transition:.2s;min-width:2px}
+.dc-seg:hover{filter:brightness(1.15)}
+.dc-total{font-size:15px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent2)}
+.dc-legend{display:flex;gap:18px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);flex-wrap:wrap;justify-content:center}
+.dc-lg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2);font-weight:500}
+.dc-dot{width:11px;height:11px;border-radius:3px}
+
+/* Insights */
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.ins{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;display:flex;gap:13px;border-left:3px solid var(--accent);transition:.2s}
+.ins:hover{background:var(--card-h);border-left-width:5px;padding-left:14px}
+.ins.g{border-left-color:var(--green)}
+.ins.y{border-left-color:var(--yellow)}
+.ins.r{border-left-color:var(--red)}
+.ins-ico{font-size:26px;flex-shrink:0;line-height:1.2}
+.ins-body{flex:1;min-width:0}
+.ins-ttl{font-size:13.5px;font-weight:700;margin-bottom:4px;color:var(--text);line-height:1.3}
+.ins-txt{font-size:12.5px;color:var(--text2);line-height:1.55}
+
+/* Loading / error */
+.loading{text-align:center;padding:80px 20px;color:var(--text3);animation:fd .4s}
+.spin{width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 16px}
+.error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:var(--r);padding:14px 18px;color:#fca5a5;font-size:13px;margin-bottom:18px;animation:fd .3s;line-height:1.5}
+.tstamp{text-align:center;font-size:11px;color:var(--text3);margin-top:32px;letter-spacing:.3px}
+
+@keyframes fd{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media(max-width:768px){
+  .hero-num{font-size:38px}
+  .leader-row{grid-template-columns:32px 1fr 80px 60px 45px;gap:8px;font-size:12px;padding:11px 12px}
+  .leader-row > :nth-child(4){display:none}
+  .lr-av{display:none}
+  .hm-grid{font-size:11px}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+}
+@media print{
+  .hdr-r,.btn{display:none!important}
+  body{background:#fff;color:#000}
+}
+</style>
+</head>
+<body>
+<script>
+// Theme init — chạy trước khi render để tránh flash
+(function(){
+  var saved=null;
+  try{saved=localStorage.getItem('dashboard-theme')}catch(e){}
+  if(!saved) saved='light';
+  document.documentElement.dataset.theme=saved;
+})();
+function toggleTheme(){
+  var curr=document.documentElement.dataset.theme||'light';
+  var next=curr==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;
+  var ic=document.getElementById('themeIcon'),lb=document.getElementById('themeLabel');
+  if(ic)ic.textContent=next==='dark'?'🌙':'☀️';
+  if(lb)lb.textContent=next==='dark'?'Dark':'Light';
+  try{localStorage.setItem('dashboard-theme',next)}catch(e){}
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var t=document.documentElement.dataset.theme||'light';
+  var ic=document.getElementById('themeIcon'),lb=document.getElementById('themeLabel');
+  if(ic)ic.textContent=t==='dark'?'🌙':'☀️';
+  if(lb)lb.textContent=t==='dark'?'Dark':'Light';
+});
+</script>
+<div class="app">
+
+  <header class="hdr">
+    <div class="hdr-l">
+      <h1>📊 LinkedIn Sales Dashboard <span class="demo-badge">DEMO</span></h1>
+      <p>Anphabe · Revenue & Deal tracking · Closed Won YTD</p>
+    </div>
+    <div class="hdr-r">
+      <select class="year-sel" id="yearSel">
+        <option value="2026">Năm 2026</option>
+      </select>
+      <button class="btn theme-btn" id="themeBtn" onclick="toggleTheme()" title="Chuyển Dark / Light"><span id="themeIcon">🌙</span><span id="themeLabel">Dark</span></button>
+      <button class="btn" onclick="window.print()" title="Print / Export PDF">📸 Export</button>
+      <a href="index.html" class="btn" style="text-decoration:none" title="Về trang chủ">🏠 Home</a>
+      <div class="user" id="userBox"><span class="av" id="userAv">D</span><span id="userEmail">demo.user@anphabe.com</span></div>
+      <button class="btn" id="logoutBtn" onclick="window.AnphabeAuth && window.AnphabeAuth.signOut()" style="display:none" title="Đăng xuất">↪ Logout</button>
+    </div>
+  </header>
+
+  <div id="dashboard">
+    <div id="errorBox" class="error" hidden></div>
+    <section class="hero" id="heroCard"></section>
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="sec">
+      <div class="sec-hdr"><span class="ico">🏆</span><h2>Sales Leaderboard</h2><span class="cnt" id="leaderCnt"></span></div>
+      <div class="leader" id="leaderBox"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-hdr"><span class="ico">🔥</span><h2>Performance Heatmap — Sales × Product</h2><span class="cnt">% Achievement vs Target</span></div>
+      <div class="hm" id="heatmapBox"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-hdr"><span class="ico">📦</span><h2>Deal Count by Sales</h2><span class="cnt" id="dcCnt"></span></div>
+      <div class="dc" id="dcBox"></div>
+    </section>
+
+    <div class="tstamp" id="tstamp"></div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   🔌 Supabase client — được cung cấp từ auth.js (cấu hình 1 chỗ duy nhất).
+   Sau khi user login thành công qua auth.js, ta dùng AnphabeAuth.client
+   để query; nếu chưa cấu hình thì fallback MOCK.
+   ════════════════════════════════════════════════════════════ */
+let sbClient = null;
+let USE_LIVE = false;
+
+/* ════════════════════════════════════════════════════════════
+   🧪 MOCK DATA — Fallback khi chưa điền Supabase credentials.
+   Format giống hệt view `v_sales_performance` trả về.
+   ════════════════════════════════════════════════════════════ */
+
+// 1 row per (sales × product). Revenue tính bằng USD.
+const MOCK_PERF = [
+  // Ân
+  r('Ân','LTS_NEW','LTS','NEW',     88000,  3719, 1),
+  r('Ân','LTS_RENEWAL','LTS','RENEWAL', 81987,  0, 0),
+  r('Ân','LL_NEW','LL','NEW',       37763,  0, 0),
+  r('Ân','LL_RENEWAL','LL','RENEWAL',    0,  0, 0),
+  // Hùng
+  r('Hùng','LTS_NEW','LTS','NEW',   88000,  8701, 1),
+  r('Hùng','LTS_RENEWAL','LTS','RENEWAL',197296, 31533, 3),
+  r('Hùng','LL_NEW','LL','NEW',     37763, 12777, 1),
+  r('Hùng','LL_RENEWAL','LL','RENEWAL', 33390,  0, 0),
+  // Hương
+  r('Hương','LTS_NEW','LTS','NEW',  88000, 65869, 7),
+  r('Hương','LTS_RENEWAL','LTS','RENEWAL',315397, 58350, 7),
+  r('Hương','LL_NEW','LL','NEW',    37763,  0, 0),
+  r('Hương','LL_RENEWAL','LL','RENEWAL',  0,  0, 0),
+  // Khoa
+  r('Khoa','LTS_NEW','LTS','NEW',   88000,  0, 0),
+  r('Khoa','LTS_RENEWAL','LTS','RENEWAL',112042, 4675, 1),
+  r('Khoa','LL_NEW','LL','NEW',     37763,  0, 0),
+  r('Khoa','LL_RENEWAL','LL','RENEWAL',   0,  0, 0),
+  // Ngọc
+  r('Ngọc','LTS_NEW','LTS','NEW',   88000,  0, 0),
+  r('Ngọc','LTS_RENEWAL','LTS','RENEWAL',139392, 24117, 4),
+  r('Ngọc','LL_NEW','LL','NEW',     37763,  0, 0),
+  r('Ngọc','LL_RENEWAL','LL','RENEWAL', 11775,  0, 0),
+  // Phương
+  r('Phương','LTS_NEW','LTS','NEW', 84000, 34806, 4),
+  r('Phương','LTS_RENEWAL','LTS','RENEWAL',113164, 36146, 7),
+  r('Phương','LL_NEW','LL','NEW',   37763,  0, 0),
+  r('Phương','LL_RENEWAL','LL','RENEWAL',  0,  0, 0),
+  // Thắm
+  r('Thắm','LTS_NEW','LTS','NEW',   88000, 17402, 2),
+  r('Thắm','LTS_RENEWAL','LTS','RENEWAL',151916, 24640, 1),
+  r('Thắm','LL_NEW','LL','NEW',     37763,  0, 0),
+  r('Thắm','LL_RENEWAL','LL','RENEWAL',   0,  0, 0),
+  // Thanh (star performer)
+  r('Thanh','LTS_NEW','LTS','NEW',      0, 31391, 1),
+  r('Thanh','LTS_RENEWAL','LTS','RENEWAL',851313, 291019, 5),
+  r('Thanh','LL_NEW','LL','NEW',    37763,  0, 0),
+  r('Thanh','LL_RENEWAL','LL','RENEWAL', 63075, 42300, 1),
+  // Trang
+  r('Trang','LTS_NEW','LTS','NEW',  88000, 20376, 1),
+  r('Trang','LTS_RENEWAL','LTS','RENEWAL',279139, 62425, 7),
+  r('Trang','LL_NEW','LL','NEW',    37763,  0, 0),
+  r('Trang','LL_RENEWAL','LL','RENEWAL',  0,  0, 0),
+  // Yến
+  r('Yến','LTS_NEW','LTS','NEW',        0,  6030, 1),
+  r('Yến','LTS_RENEWAL','LTS','RENEWAL',145348, 21237, 3),
+  r('Yến','LL_NEW','LL','NEW',      37763,  0, 0),
+  r('Yến','LL_RENEWAL','LL','RENEWAL', 14130,  0, 0),
+];
+
+function r(name, code, fam, type, target, ytd, deals){
+  return { year:2026, sales_name:name, product_code:code, family:fam, deal_type:type,
+    revenue_target:target, revenue_ytd:ytd, deal_count_ytd:deals, distinct_clients_ytd:deals };
+}
+
+// Grand total — match screenshot "TOTAL" row
+const MOCK_GT = {
+  year: 2026,
+  total_target: 3586994,
+  total_ytd:    797513,
+  total_deals:  58,            // 18 + 38 + 1 + 1
+  distinct_clients: 57,        // 1 client bought 2 deals → deals > distinct
+  achievement_pct: 22.2
+};
+
+/* ════════════════════════════════════════════════════════════ */
+
+let currentYear = 2026;
+let perfData = MOCK_PERF;
+let grandTotal = MOCK_GT;
+let mode = USE_LIVE ? 'LIVE' : 'DEMO';
+
+async function init(){
+  // Chờ auth.js resolve (user đã đăng nhập) — nếu auth.js có load
+  if (window.AnphabeAuth && window.AnphabeAuth.ready) {
+    try { await window.AnphabeAuth.ready; } catch(e) {}
+    if (window.AnphabeAuth.client) {
+      sbClient = window.AnphabeAuth.client;
+      USE_LIVE = true;
+    }
+  }
+
+  updateBadge('loading');
+  if(USE_LIVE){
+    const ok = await loadFromSupabase();
+    if(!ok){
+      mode = 'DEMO';
+      perfData = MOCK_PERF;
+      grandTotal = MOCK_GT;
+      showError('⚠️ Không tải được từ Supabase — fallback về MOCK data. Xem console để debug.');
+    } else {
+      mode = 'LIVE';
+    }
+  }
+  updateBadge(mode);
+  renderAll();
+}
+
+async function loadFromSupabase(){
+  try {
+    const [gtRes, perfRes] = await Promise.all([
+      sbClient.from('v_grand_total').select('*').eq('year', currentYear).maybeSingle(),
+      sbClient.from('v_sales_performance').select('*').eq('year', currentYear)
+    ]);
+    if(gtRes.error)   { console.error('v_grand_total error:', gtRes.error); return false; }
+    if(perfRes.error) { console.error('v_sales_performance error:', perfRes.error); return false; }
+    if(!gtRes.data || !perfRes.data || perfRes.data.length === 0){
+      console.warn('Supabase trả về rỗng — check RLS policy hoặc data.');
+      return false;
+    }
+    grandTotal = gtRes.data;
+    perfData   = perfRes.data;
+    mode = 'LIVE';
+    return true;
+  } catch(e){
+    console.error('Supabase fetch failed:', e);
+    return false;
+  }
+}
+
+function updateBadge(state){
+  const el = document.querySelector('.demo-badge');
+  if(!el) return;
+  if(state === 'loading'){ el.textContent='LOADING…'; el.style.color='var(--accent2)'; el.style.webkitTextFillColor='var(--accent2)'; el.style.borderColor='rgba(59,130,246,.35)'; el.style.background='rgba(59,130,246,.15)'; }
+  else if(state === 'LIVE'){ el.textContent='● LIVE'; el.style.color='var(--green)'; el.style.webkitTextFillColor='var(--green)'; el.style.borderColor='rgba(34,197,94,.35)'; el.style.background='rgba(34,197,94,.14)'; }
+  else { el.textContent='DEMO'; el.style.color='var(--yellow)'; el.style.webkitTextFillColor='var(--yellow)'; el.style.borderColor='rgba(245,158,11,.35)'; el.style.background='rgba(245,158,11,.18)'; }
+}
+
+window.addEventListener('anphabe-auth-ready', function(e){
+  const email = e.detail.email;
+  const av = document.getElementById('userAv');
+  const em = document.getElementById('userEmail');
+  const lo = document.getElementById('logoutBtn');
+  if (av) av.textContent = email[0].toUpperCase();
+  if (em) em.textContent = email;
+  if (lo) lo.style.display = '';
+});
+
+document.getElementById('yearSel').addEventListener('change', async e => {
+  currentYear = parseInt(e.target.value);
+  if(USE_LIVE){
+    updateBadge('loading');
+    const ok = await loadFromSupabase();
+    if(!ok) mode='DEMO';
+    updateBadge(mode);
+  }
+  renderAll();
+});
+
+/* ═══ Format helpers ═══ */
+function fUSD(n){
+  n = Number(n)||0; const neg = n<0; n = Math.abs(n);
+  const s = n>=1e6 ? '$'+(n/1e6).toFixed(2)+'M'
+          : n>=1e3 ? '$'+(n/1e3).toFixed(1)+'K'
+          : '$'+n.toFixed(0);
+  return neg ? '-'+s : s;
+}
+function fPct(p){ return (Math.round((Number(p)||0)*10)/10) + '%'; }
+function fInt(n){ return (Number(n)||0).toLocaleString('vi-VN'); }
+function statusKey(pct){ return pct>=30 ? 'g' : pct>=15 ? 'y' : 'r'; }
+function statusColor(pct){ return pct>=30 ? '#22c55e' : pct>=15 ? '#f59e0b' : '#ef4444'; }
+function avColor(name){ const h=(name.charCodeAt(0)*37)%360; return `hsl(${h},65%,58%)`; }
+
+/* ═══ Render all ═══ */
+function renderAll(){
+  renderHero();
+  renderKPIs();
+  renderLeaderboard();
+  renderHeatmap();
+  renderDealCounts();
+  renderTimestamp();
+}
+
+function renderHero(){
+  const pct = grandTotal.achievement_pct || 0;
+  const tgt = Number(grandTotal.total_target)||0;
+  const ytd = Number(grandTotal.total_ytd)||0;
+  const deals = Number(grandTotal.total_deals)||0;
+  const gap = tgt - ytd;
+
+  const now = new Date();
+  const yStart = new Date(currentYear, 0, 1);
+  const yEnd = new Date(currentYear+1, 0, 1);
+  const yearPace = now < yStart ? 0 : now > yEnd ? 100
+    : Math.round(100 * (now - yStart) / (yEnd - yStart));
+  const paceDelta = pct - yearPace;
+
+  const status = statusKey(pct);
+  const paceNote = yearPace === 0 ? '' :
+    paceDelta >= 0
+      ? `<b style="color:var(--green)">✅ Đúng pace</b> — vượt ${paceDelta.toFixed(1)} điểm so với tiến độ năm (${yearPace}%)`
+      : `<b style="color:${paceDelta<-10?'var(--red)':'var(--yellow)'}">${paceDelta<-10?'🔴':'⚠️'} Chậm pace</b> ${Math.abs(paceDelta).toFixed(1)} điểm so với tiến độ năm (${yearPace}%)`;
+
+  document.getElementById('heroCard').innerHTML = `
+    <div class="hero-grid">
+      <div>
+        <div class="hero-lbl">Grand Total Revenue YTD ${currentYear}</div>
+        <div class="hero-main">
+          <div class="hero-num">${fUSD(ytd)}</div>
+          <div class="hero-of">/ <b>${fUSD(tgt)}</b></div>
+          <div class="hero-pct ${status}">${fPct(pct)}</div>
+        </div>
+        <div class="progress">
+          <div class="progress-bar" style="width:${Math.min(100,pct)}%"></div>
+          ${yearPace>0 && yearPace<100 ? `<div class="progress-pace" data-label="Pace ${yearPace}%" style="left:${yearPace}%"></div>` : ''}
+        </div>
+        <div class="pace-note">${paceNote}</div>
+      </div>
+      <div class="hero-side">
+        <div class="hero-stat">
+          <div class="hero-stat-l">Gap to Target</div>
+          <div class="hero-stat-v" style="color:${gap>0?'var(--yellow)':'var(--green)'}">${fUSD(gap)}</div>
+          <div class="hero-stat-s">${gap>0?'còn cần close':'🎉 đã vượt target'}</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-l">Closed Deals</div>
+          <div class="hero-stat-v">${fInt(deals)}</div>
+          <div class="hero-stat-s">${grandTotal.distinct_clients ? `${grandTotal.distinct_clients} distinct clients` : 'deals tổng cộng YTD'}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderKPIs(){
+  const byProduct = {};
+  perfData.forEach(r => {
+    const k = r.product_code;
+    if(!byProduct[k]) byProduct[k] = { code:k, family:r.family, target:0, ytd:0, deals:0 };
+    byProduct[k].target += Number(r.revenue_target)||0;
+    byProduct[k].ytd    += Number(r.revenue_ytd)||0;
+    byProduct[k].deals  += Number(r.deal_count_ytd)||0;
+  });
+
+  const order = ['LTS_NEW','LTS_RENEWAL','LL_NEW','LL_RENEWAL'];
+  const names = { LTS_NEW:'LTS New', LTS_RENEWAL:'LTS Renewal', LL_NEW:'LL New', LL_RENEWAL:'LL Renewal' };
+
+  document.getElementById('kpiGrid').innerHTML = order.map((code, i) => {
+    const p = byProduct[code];
+    if(!p) return `<div class="kpi" style="animation-delay:${i*60}ms;opacity:.4"><div class="kpi-top"><span class="kpi-name">${names[code]}</span></div><div class="kpi-body"><span style="color:var(--text3);font-size:12px">chưa có data</span></div></div>`;
+    const pct = p.target ? (100 * p.ytd / p.target) : 0;
+    const color = statusColor(pct);
+    const tagClass = p.family === 'LTS' ? 'tag-lts' : 'tag-ll';
+    const r = 28, circ = 2 * Math.PI * r;
+    const dash = circ * Math.min(100,pct) / 100;
+    const gap = p.target - p.ytd;
+    return `
+      <div class="kpi" style="animation-delay:${i*60}ms">
+        <div class="kpi-top">
+          <span class="kpi-name">${names[code]}</span>
+          <span class="kpi-tag ${tagClass}">${p.family}</span>
+        </div>
+        <div class="kpi-body">
+          <div class="donut">
+            <svg viewBox="0 0 64 64">
+              <circle class="donut-track" cx="32" cy="32" r="${r}" fill="none" stroke-width="6"/>
+              <circle class="donut-val" cx="32" cy="32" r="${r}" fill="none" stroke-width="6"
+                stroke="${color}" stroke-linecap="round"
+                stroke-dasharray="${dash} ${circ}"/>
+            </svg>
+            <div class="donut-pct" style="color:${color}">${fPct(pct)}</div>
+          </div>
+          <div class="kpi-nums">
+            <div class="kpi-ytd">${fUSD(p.ytd)}</div>
+            <div class="kpi-target">target ${fUSD(p.target)}</div>
+            <div class="kpi-gap" style="color:${gap>0?'var(--text3)':'var(--green)'}">
+              ${gap>0 ? 'còn '+fUSD(gap) : '✅ đạt target'}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderLeaderboard(){
+  const bySales = {};
+  perfData.forEach(r => {
+    const k = r.sales_name;
+    if(!bySales[k]) bySales[k] = { name:k, target:0, ytd:0, deals:0 };
+    bySales[k].target += Number(r.revenue_target)||0;
+    bySales[k].ytd    += Number(r.revenue_ytd)||0;
+    bySales[k].deals  += Number(r.deal_count_ytd)||0;
+  });
+  const sorted = Object.values(bySales).sort((a,b)=>b.ytd - a.ytd);
+  const maxYtd = Math.max(...sorted.map(s=>s.ytd), 1);
+
+  document.getElementById('leaderCnt').textContent = sorted.length + ' sales';
+
+  const rows = sorted.map((s, i) => {
+    const pct = s.target ? (100 * s.ytd / s.target) : 0;
+    const color = statusColor(pct);
+    const rankClass = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    const avc = avColor(s.name);
+    const widthPct = (s.ytd / maxYtd) * 100;
+    return `
+      <div class="leader-row">
+        <div class="lr-rank ${rankClass}">${medal}</div>
+        <div class="lr-name">
+          <div class="lr-av" style="background:${avc}25;color:${avc}">${s.name[0]}</div>
+          <span>${escapeHtml(s.name)}</span>
+        </div>
+        <div class="lr-ytd">${fUSD(s.ytd)}</div>
+        <div class="lr-bar-wrap">
+          <div class="lr-bar"><div class="lr-bar-fill" style="width:${widthPct}%;background:${color}"></div></div>
+        </div>
+        <div class="lr-pct" style="color:${color}">${fPct(pct)}</div>
+        <div class="lr-deals">${s.deals}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('leaderBox').innerHTML = `
+    <div class="leader-row hdr">
+      <div>#</div><div>Sales</div><div>YTD Revenue</div><div>vs Top Performer</div><div>% Target</div><div>Deals</div>
+    </div>${rows}`;
+}
+
+function renderHeatmap(){
+  const salesList = [...new Set(perfData.map(r=>r.sales_name))]
+    .sort((a,b) => {
+      const sa = perfData.filter(r=>r.sales_name===a).reduce((s,r)=>s+Number(r.revenue_ytd||0),0);
+      const sb = perfData.filter(r=>r.sales_name===b).reduce((s,r)=>s+Number(r.revenue_ytd||0),0);
+      return sb - sa;
+    });
+  const products = ['LTS_NEW','LTS_RENEWAL','LL_NEW','LL_RENEWAL'];
+  const pShort = { LTS_NEW:'LTS New', LTS_RENEWAL:'LTS Renewal', LL_NEW:'LL New', LL_RENEWAL:'LL Renewal' };
+
+  const lookup = {};
+  perfData.forEach(r => { lookup[r.sales_name + '|' + r.product_code] = r; });
+
+  const cellColor = pct => {
+    if(pct >= 50) return { bg:'var(--hm-good-hi)', tx:'var(--hm-good-tx)' };
+    if(pct >= 30) return { bg:'var(--hm-good-lo)', tx:'var(--hm-good-tx)' };
+    if(pct >= 15) return { bg:'var(--hm-warn)',    tx:'var(--hm-warn-tx)' };
+    if(pct > 0)   return { bg:'var(--hm-bad)',     tx:'var(--hm-bad-tx)' };
+    return { bg:'var(--hm-empty)', tx:'var(--text3)' };
+  };
+
+  const dataAttrs = (name, pcode, pname, r, pct) =>
+    `data-sales="${escapeHtml(name)}" data-pcode="${pcode}" data-pname="${pname}" `+
+    `data-target="${r.revenue_target||0}" data-ytd="${r.revenue_ytd||0}" `+
+    `data-deals="${r.deal_count_ytd||0}" data-pct="${pct.toFixed(1)}"`;
+
+  let html = `<div class="hm-scroll"><div class="hm-grid">
+    <div class="hm-cell hm-hdr"></div>
+    ${products.map(p => `<div class="hm-cell hm-hdr">${pShort[p]}</div>`).join('')}
+    <div class="hm-cell hm-hdr">TOTAL</div>`;
+
+  salesList.forEach(name => {
+    html += `<div class="hm-cell hm-label">${escapeHtml(name)}</div>`;
+    let sTarget=0, sYtd=0, sDeals=0;
+    products.forEach(code => {
+      const r = lookup[name+'|'+code];
+      if(!r || (!r.revenue_target && !r.revenue_ytd)){
+        html += `<div class="hm-cell hm-val hm-empty" style="background:var(--hm-empty);color:var(--text3)" ${dataAttrs(name,code,pShort[code],{revenue_target:0,revenue_ytd:0,deal_count_ytd:0},0)}>—</div>`;
+        return;
+      }
+      const pct = r.revenue_target ? 100 * (Number(r.revenue_ytd)||0) / Number(r.revenue_target) : 0;
+      sTarget += Number(r.revenue_target)||0;
+      sYtd    += Number(r.revenue_ytd)||0;
+      sDeals  += Number(r.deal_count_ytd)||0;
+      const c = cellColor(pct);
+      html += `<div class="hm-cell hm-val" style="background:${c.bg};color:${c.tx}" ${dataAttrs(name,code,pShort[code],r,pct)}>
+        <div class="hm-pct">${fPct(pct)}</div>
+        <div class="hm-sub">${fUSD(r.revenue_ytd)}</div>
+      </div>`;
+    });
+    const tPct = sTarget ? (100*sYtd/sTarget) : 0;
+    const c = cellColor(tPct);
+    html += `<div class="hm-cell hm-val hm-total" style="color:${c.tx}" data-sales="${escapeHtml(name)}" data-pcode="TOTAL" data-pname="Grand Total" data-target="${sTarget}" data-ytd="${sYtd}" data-deals="${sDeals}" data-pct="${tPct.toFixed(1)}">
+      <div class="hm-pct">${fPct(tPct)}</div><div class="hm-sub">${fUSD(sYtd)}</div></div>`;
+  });
+
+  html += `</div></div>
+    <div class="hm-pop" id="hmPop">
+      <button class="hm-pop-close" onclick="hmUnpin()">×</button>
+      <div class="hm-pop-body"></div>
+    </div>`;
+  document.getElementById('heatmapBox').innerHTML = html;
+
+  attachHeatmapEvents();
+}
+
+let hmPinned = false;
+function attachHeatmapEvents(){
+  const box = document.getElementById('heatmapBox');
+  const pop = document.getElementById('hmPop');
+  if(!box || !pop) return;
+
+  box.addEventListener('mouseover', e => {
+    if(hmPinned) return;
+    const cell = e.target.closest('.hm-val');
+    if(!cell || !cell.dataset.sales) return;
+    fillPopover(cell, pop);
+    positionPopover(cell, pop, box);
+    pop.classList.add('show');
+  });
+  box.addEventListener('mouseleave', () => {
+    if(!hmPinned) pop.classList.remove('show');
+  });
+  box.addEventListener('click', e => {
+    const cell = e.target.closest('.hm-val');
+    if(!cell || !cell.dataset.sales){
+      if(hmPinned){ hmPinned = false; pop.classList.remove('pinned','show'); }
+      return;
+    }
+    if(hmPinned && pop.dataset.sales === cell.dataset.sales && pop.dataset.pcode === cell.dataset.pcode){
+      hmPinned = false; pop.classList.remove('pinned','show');
+      return;
+    }
+    fillPopover(cell, pop);
+    positionPopover(cell, pop, box);
+    hmPinned = true;
+    pop.classList.add('show','pinned');
+    pop.dataset.sales = cell.dataset.sales;
+    pop.dataset.pcode = cell.dataset.pcode;
+  });
+}
+window.hmUnpin = function(){
+  hmPinned = false;
+  const pop = document.getElementById('hmPop');
+  if(pop) pop.classList.remove('pinned','show');
+};
+document.addEventListener('click', e => {
+  if(!hmPinned) return;
+  if(!e.target.closest('#heatmapBox')) hmUnpin();
+});
+
+function fillPopover(cell, pop){
+  const d = cell.dataset;
+  const name = d.sales;
+  const pname = d.pname;
+  const target = Number(d.target)||0;
+  const ytd    = Number(d.ytd)||0;
+  const deals  = Number(d.deals)||0;
+  const pct    = Number(d.pct)||0;
+  const gap = target - ytd;
+  const avc = avColor(name);
+  const sColor = statusColor(pct);
+  const sKey = statusKey(pct);
+  const badgeBg = sKey==='g'?'rgba(34,197,94,.14)':sKey==='y'?'rgba(245,158,11,.14)':'rgba(239,68,68,.14)';
+  const isTotal = d.pcode === 'TOTAL';
+  const hasData = target > 0 || ytd > 0;
+
+  pop.querySelector('.hm-pop-body').innerHTML = `
+    <div class="hm-pop-ttl">
+      <div class="hm-pop-av" style="background:${avc}25;color:${avc}">${name[0]}</div>
+      <div class="hm-pop-tn">
+        <div class="hm-pop-sn">${escapeHtml(name)}</div>
+        <div class="hm-pop-pn">${isTotal?'🏁 ':''}${escapeHtml(pname)}</div>
+      </div>
+      ${hasData ? `<span class="hm-pop-pct-big" style="background:${badgeBg};color:${sColor}">${fPct(pct)}</span>` : ''}
+    </div>
+    ${hasData ? `
+    <div class="hm-pop-row"><span>💰 Revenue YTD</span><b style="color:${sColor}">${fUSD(ytd)}</b></div>
+    <div class="hm-pop-row"><span>🎯 Target</span><b>${target>0?fUSD(target):'chưa đặt'}</b></div>
+    <div class="hm-pop-bar"><div class="hm-pop-bar-fill" style="width:${Math.min(100,pct)}%;background:${sColor}"></div></div>
+    <div class="hm-pop-row gap"><span>${gap>0?'⏳ Còn cần close':'🎉 Vượt target'}</span><b style="color:${gap>0?'var(--yellow)':'var(--green)'}">${fUSD(Math.abs(gap))}</b></div>
+    <div class="hm-pop-row"><span>📦 Deals closed</span><b>${deals} deal${deals!==1?'s':''}</b></div>
+    ${deals>0?`<div class="hm-pop-row"><span>Ø Avg deal size</span><b>${fUSD(ytd/deals)}</b></div>`:''}
+    ` : `<div class="hm-pop-row" style="justify-content:center;padding:14px 0;color:var(--text3)">Chưa có dữ liệu</div>`}
+    <div class="hm-pop-hint">${hmPinned?'📌 Đã ghim · click lại để bỏ':'💡 Click để ghim'}</div>`;
+}
+
+function positionPopover(cell, pop, container){
+  const cr = cell.getBoundingClientRect();
+  const br = container.getBoundingClientRect();
+  pop.style.opacity = '0';
+  pop.classList.add('show');
+  const pr = pop.getBoundingClientRect();
+  pop.classList.remove('show');
+  pop.style.opacity = '';
+
+  const cellCx = cr.left + cr.width/2 - br.left;
+  let left = cellCx;
+  const halfW = pr.width/2;
+  if(left - halfW < 8) left = halfW + 8;
+  if(left + halfW > br.width - 8) left = br.width - halfW - 8;
+
+  const belowTop = cr.bottom - br.top + 10;
+  const aboveTop = cr.top - br.top - pr.height - 10;
+  let top, flipUp = false;
+  if(belowTop + pr.height < window.innerHeight - br.top - 20){
+    top = belowTop;
+  } else {
+    top = aboveTop;
+    flipUp = true;
+  }
+  pop.classList.toggle('flip-up', flipUp);
+  pop.style.left = left + 'px';
+  pop.style.top  = top + 'px';
+}
+
+function renderDealCounts(){
+  const bySales = {};
+  perfData.forEach(r => {
+    if(!bySales[r.sales_name]) bySales[r.sales_name] = { LTS_NEW:0, LTS_RENEWAL:0, LL_NEW:0, LL_RENEWAL:0, total:0 };
+    bySales[r.sales_name][r.product_code] = Number(r.deal_count_ytd)||0;
+    bySales[r.sales_name].total += Number(r.deal_count_ytd)||0;
+  });
+  const sorted = Object.entries(bySales).sort((a,b)=>b[1].total - a[1].total);
+  const maxTotal = Math.max(...sorted.map(e=>e[1].total), 1);
+  const colors = { LTS_NEW:'#0a66c2', LTS_RENEWAL:'#60a5fa', LL_NEW:'#7c3aed', LL_RENEWAL:'#a78bfa' };
+  const labels = { LTS_NEW:'LTS New', LTS_RENEWAL:'LTS Renewal', LL_NEW:'LL New', LL_RENEWAL:'LL Renewal' };
+
+  const totalDeals = sorted.reduce((s,[,v])=>s+v.total, 0);
+  document.getElementById('dcCnt').textContent = totalDeals + ' total deals';
+
+  const rows = sorted.map(([name, v]) => {
+    const widthPct = (v.total / maxTotal) * 100;
+    const segs = ['LTS_NEW','LTS_RENEWAL','LL_NEW','LL_RENEWAL'].map(code => {
+      const seg = v[code] || 0;
+      if(!seg) return '';
+      return `<div class="dc-seg" style="flex:${seg};background:${colors[code]}" title="${labels[code]}: ${seg} deals">${seg}</div>`;
+    }).join('');
+    return `
+      <div class="dc-row">
+        <div class="dc-name">${escapeHtml(name)}</div>
+        <div class="dc-bars-wrap"><div class="dc-bars" style="width:${Math.max(widthPct,12)}%">${segs}</div></div>
+        <div class="dc-total">${v.total}</div>
+      </div>`;
+  }).join('');
+
+  const legend = Object.entries(colors).map(([k,c])=>
+    `<div class="dc-lg"><span class="dc-dot" style="background:${c}"></span>${labels[k]}</div>`
+  ).join('');
+
+  document.getElementById('dcBox').innerHTML = rows + `<div class="dc-legend">${legend}</div>`;
+}
+
+function renderTimestamp(){
+  const now = new Date();
+  document.getElementById('tstamp').textContent =
+    `🕒 Last rendered: ${now.toLocaleString('vi-VN')}  ·  DEMO data from sheet "LinkedIn Summary"`;
+}
+
+function showError(msg){
+  const box = document.getElementById('errorBox');
+  box.innerHTML = '⚠️ ' + msg;
+  box.hidden = false;
+}
+
+function escapeHtml(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>
