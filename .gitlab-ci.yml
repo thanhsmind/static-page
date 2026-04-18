@@ -1,0 +1,41 @@
+# ═══════════════════════════════════════════════════════════════
+# GitLab CI/CD — Deploy Anphabe Tools (static HTML) lên GitLab Pages
+#
+# Cấu trúc project:
+#   index.html                 — Landing page (2 tool cards)
+#   linkedin-dashboard.html    — LinkedIn Sales Dashboard (Supabase)
+#   facebook-post-viewer.html  — Facebook Post Viewer (Google Sheets)
+#   auth.js                    — Shared Microsoft SSO gate
+#   supabase-migration.sql     — (KHÔNG deploy, chỉ chạy trong Supabase)
+#
+# File này phải đặt ở ROOT repo với tên chính xác: .gitlab-ci.yml
+# ═══════════════════════════════════════════════════════════════
+
+pages:
+  stage: deploy
+  image: alpine:latest
+
+  script:
+    - mkdir -p public
+
+    # Landing page → root URL
+    - cp index.html                public/index.html
+
+    # Tools
+    - cp linkedin-dashboard.html   public/linkedin-dashboard.html
+    - cp facebook-post-viewer.html public/facebook-post-viewer.html
+
+    # Shared auth module
+    - cp auth.js                   public/auth.js
+
+    - echo "✅ Build xong. Nội dung public/:"
+    - ls -la public/
+
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 week
+
+  # Chỉ deploy khi push vào nhánh mặc định (main/master)
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
